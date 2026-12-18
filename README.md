@@ -1,105 +1,337 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  signInAnonymously,
-  signInWithCustomToken,
-  onAuthStateChanged,
-} from 'firebase/auth';
-import {
-  getFirestore,
-  doc,
-  setDoc,
-  deleteDoc,
-  onSnapshot,
-  collection,
-  writeBatch,
-} from 'firebase/firestore';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-} from 'recharts';
-import {
-  LayoutDashboard,
-  Building2,
-  UserCheck,
-  Users,
-  CalendarDays,
-  ClipboardList,
-  MessageSquareText,
-  History,
-  BarChart3,
-  Paperclip,
-  FileText,
-  Settings,
-  Plus,
-  Edit,
-  Trash2,
-  Search,
-  Download,
-  Upload,
-  Printer,
-  Copy,
-  CheckCircle2,
-  AlertCircle,
-  X,
-  Menu,
-  ChevronDown,
-  ChevronUp,
-  Sparkles,
-  Lock,
-  LogOut,
-  Save,
-  Image as ImageIcon,
-  FileSpreadsheet,
-  BookOpen,
-  ShieldCheck,
-  RefreshCw,
-  Eye,
-  HelpCircle,
-  Check,
-  FileDown,
-} from 'lucide-react';
 
 // ============================================================================
-// 1. INISIALISASI FIREBASE (DATABASE PERMANEN & CLOUD STORAGE)
+// 0. IKON SVG BAWAAN (ZERO EXTERNAL DEPENDENCY AGAR PREVIEW SELALU BERJALAN)
 // ============================================================================
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'guru-wali-sma-app';
-let firebaseConfig = {};
-try {
-  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-    firebaseConfig =
-      typeof __firebase_config === 'string'
-        ? JSON.parse(__firebase_config)
-        : __firebase_config;
-  }
-} catch (err) {
-  console.error('Konfigurasi cloud tidak valid:', err);
-}
+const createSvgIcon = (paths) =>
+  function SvgIcon({ className = 'w-4 h-4' }) {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        {paths}
+      </svg>
+    );
+  };
 
-const isCloudConfigured = Boolean(firebaseConfig && firebaseConfig.apiKey);
-let app = null;
-let auth = null;
-let db = null;
+const LayoutDashboard = createSvgIcon(
+  <>
+    <rect x="3" y="3" width="7" height="9" rx="1" />
+    <rect x="14" y="3" width="7" height="5" rx="1" />
+    <rect x="14" y="12" width="7" height="9" rx="1" />
+    <rect x="3" y="16" width="7" height="5" rx="1" />
+  </>
+);
+const Building2 = createSvgIcon(
+  <>
+    <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+    <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+    <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+    <path d="M10 6h4" />
+    <path d="M10 10h4" />
+    <path d="M10 14h4" />
+    <path d="M10 18h4" />
+  </>
+);
+const UserCheck = createSvgIcon(
+  <>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <polyline points="16 11 18 13 22 9" />
+  </>
+);
+const Users = createSvgIcon(
+  <>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </>
+);
+const CalendarDays = createSvgIcon(
+  <>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </>
+);
+const ClipboardList = createSvgIcon(
+  <>
+    <rect x="8" y="2" width="8" height="4" rx="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="M12 11h4" />
+    <path d="M12 16h4" />
+    <path d="M8 11h.01" />
+    <path d="M8 16h.01" />
+  </>
+);
+const MessageSquareText = createSvgIcon(
+  <>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M13 8H7" />
+    <path d="M17 12H7" />
+  </>
+);
+const History = createSvgIcon(
+  <>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l4 2" />
+  </>
+);
+const BarChart3 = createSvgIcon(
+  <>
+    <path d="M3 3v18h18" />
+    <path d="M18 17V9" />
+    <path d="M13 17V5" />
+    <path d="M8 17v-3" />
+  </>
+);
+const Paperclip = createSvgIcon(
+  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+);
+const FileText = createSvgIcon(
+  <>
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="16" y1="13" x2="8" y2="13" />
+    <line x1="16" y1="17" x2="8" y2="17" />
+  </>
+);
+const Settings = createSvgIcon(
+  <>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </>
+);
+const Plus = createSvgIcon(
+  <>
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </>
+);
+const Edit = createSvgIcon(
+  <>
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+  </>
+);
+const Trash2 = createSvgIcon(
+  <>
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+  </>
+);
+const Search = createSvgIcon(
+  <>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </>
+);
+const Download = createSvgIcon(
+  <>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
+  </>
+);
+const Upload = createSvgIcon(
+  <>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </>
+);
+const Printer = createSvgIcon(
+  <>
+    <polyline points="6 9 6 2 18 2 18 9" />
+    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <rect x="6" y="14" width="12" height="8" />
+  </>
+);
+const Copy = createSvgIcon(
+  <>
+    <rect x="9" y="9" width="13" height="13" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </>
+);
+const CheckCircle2 = createSvgIcon(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </>
+);
+const AlertCircle = createSvgIcon(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
+  </>
+);
+const X = createSvgIcon(
+  <>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </>
+);
+const Menu = createSvgIcon(
+  <>
+    <line x1="3" y1="12" x2="21" y2="12" />
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <line x1="3" y1="18" x2="21" y2="18" />
+  </>
+);
+const Sparkles = createSvgIcon(
+  <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
+);
+const Lock = createSvgIcon(
+  <>
+    <rect x="3" y="11" width="18" height="11" rx="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </>
+);
+const LogOut = createSvgIcon(
+  <>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </>
+);
+const Save = createSvgIcon(
+  <>
+    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+    <polyline points="17 21 17 13 7 13 7 21" />
+    <polyline points="7 3 7 8 15 8" />
+  </>
+);
+const ImageIcon = createSvgIcon(
+  <>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+    <polyline points="21 15 16 10 5 21" />
+  </>
+);
+const FileSpreadsheet = createSvgIcon(
+  <>
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+    <polyline points="14 2 14 8 20 8" />
+    <path d="M8 13h2" />
+    <path d="M8 17h2" />
+    <path d="M14 13h2" />
+    <path d="M14 17h2" />
+  </>
+);
+const BookOpen = createSvgIcon(
+  <>
+    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+  </>
+);
+const ShieldCheck = createSvgIcon(
+  <>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="m9 12 2 2 4-4" />
+  </>
+);
+const RefreshCw = createSvgIcon(
+  <>
+    <polyline points="23 4 23 10 17 10" />
+    <polyline points="1 20 1 14 7 14" />
+    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+  </>
+);
+const Eye = createSvgIcon(
+  <>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </>
+);
+const HelpCircle = createSvgIcon(
+  <>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </>
+);
+const Check = createSvgIcon(<polyline points="20 6 9 17 4 12" />);
+const FileDown = createSvgIcon(
+  <>
+    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+    <polyline points="14 2 14 8 20 8" />
+    <path d="M12 18v-6" />
+    <path d="m9 15 3 3 3-3" />
+  </>
+);
 
-if (isCloudConfigured) {
+// ============================================================================
+// 1. DATABASE PERMANEN (INDEXEDDB + FALLBACK LOCALSTORAGE)
+// ============================================================================
+const IDB_NAME = 'GuruWaliSMA_PermanentDB';
+const IDB_VERSION = 1;
+const IDB_STORE = 'collections';
+
+const openIDB = () =>
+  new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') return resolve(null);
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains(IDB_STORE)) {
+          database.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+
+const idbGet = async (key) => {
   try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-  } catch (err) {
-    console.error('Gagal menginisialisasi layanan cloud:', err);
+    const database = await openIDB();
+    if (!database) {
+      const raw = localStorage.getItem(`gw_sma_${key}`);
+      return raw ? JSON.parse(raw) : null;
+    }
+    return await new Promise((resolve) => {
+      const tx = database.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
   }
-}
+};
+
+const idbSet = async (key, value) => {
+  try {
+    const database = await openIDB();
+    if (!database) {
+      localStorage.setItem(`gw_sma_${key}`, JSON.stringify(value));
+      return true;
+    }
+    return await new Promise((resolve) => {
+      const tx = database.transaction(IDB_STORE, 'readwrite');
+      const req = tx.objectStore(IDB_STORE).put(value, key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    });
+  } catch {
+    return false;
+  }
+};
 
 // ============================================================================
 // 2. KONSTANTA, PANDUAN PENGISIAN & STRUKTUR DEFAULT
@@ -1190,14 +1422,12 @@ class AppErrorBoundary extends React.Component {
 }
 
 function GuruWaliApp() {
-  // --- Auth & Cloud States ---
-  const [user, setUser] = useState(null);
-  const [authReady, setAuthReady] = useState(!isCloudConfigured);
-  const [syncStatus, setSyncStatus] = useState(
-    isCloudConfigured ? 'Menghubungkan...' : 'Siap Digunakan'
-  );
+  // --- Database & Status States ---
+  const [user] = useState({ uid: 'GURU-WALI-PERMANEN-DB' });
+  const [authReady, setAuthReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('Memuat Database...');
 
-  // --- Data Collections (dari Firestore) ---
+  // --- Data Collections (tersimpan permanen di IndexedDB) ---
   const [school, setSchool] = useState(DEFAULT_SCHOOL_IDENTITY);
   const [securityConfig, setSecurityConfig] = useState({ lockEnabled: false, pin: '123456' });
   const [isUnlocked, setIsUnlocked] = useState(true);
@@ -1233,113 +1463,44 @@ function GuruWaliApp() {
   }, []);
 
   // --------------------------------------------------------------------------
-  // EFFECT 1: Autentikasi Firebase (RULE 3 - Auth FIRST)
+  // EFFECT 1: Muat Seluruh Data Permanen dari IndexedDB saat Aplikasi Dibuka
   // --------------------------------------------------------------------------
   useEffect(() => {
-    if (!auth) {
-      setAuthReady(true);
-      setSyncStatus('Siap Digunakan');
-      return;
-    }
-    const initAuth = async () => {
+    let active = true;
+    const loadAllData = async () => {
       try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+        const [savedSchool, savedSec, savedGurus, savedStudents, savedMeetings, savedTemplates] =
+          await Promise.all([
+            idbGet('schoolIdentity'),
+            idbGet('security'),
+            idbGet('gurus'),
+            idbGet('students'),
+            idbGet('meetings'),
+            idbGet('templates'),
+          ]);
+        if (!active) return;
+        if (savedSchool) setSchool({ ...DEFAULT_SCHOOL_IDENTITY, ...savedSchool });
+        if (savedSec) {
+          setSecurityConfig(savedSec);
+          if (savedSec.lockEnabled) setIsUnlocked(false);
         }
+        if (Array.isArray(savedGurus)) setGurus(savedGurus);
+        if (Array.isArray(savedStudents)) setStudents(savedStudents);
+        if (Array.isArray(savedMeetings)) setMeetings(savedMeetings);
+        if (Array.isArray(savedTemplates)) setTemplates(savedTemplates);
+        setSyncStatus('Database Permanen Aktif');
       } catch (err) {
-        console.error('Auth error:', err);
-        setSyncStatus('Mode Aktif');
-        setAuthReady(true);
+        console.error('Gagal memuat database:', err);
+        setSyncStatus('Siap Digunakan');
+      } finally {
+        if (active) setAuthReady(true);
       }
     };
-    initAuth();
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
-      if (u) setSyncStatus('Tersinkronisasi Cloud');
-    });
-    return () => unsub();
-  }, []);
-
-  // --------------------------------------------------------------------------
-  // EFFECT 2: Langganan Data Firestore Realtime (RULE 1 & 2)
-  // --------------------------------------------------------------------------
-  useEffect(() => {
-    if (!user || !db) return;
-    const uid = user.uid;
-
-    const unsubSchool = onSnapshot(
-      doc(db, 'artifacts', appId, 'users', uid, 'config', 'schoolIdentity'),
-      (snap) => {
-        if (snap.exists()) {
-          setSchool({ ...DEFAULT_SCHOOL_IDENTITY, ...snap.data() });
-        }
-      },
-      (err) => console.error('School listener error:', err)
-    );
-
-    const unsubSecurity = onSnapshot(
-      doc(db, 'artifacts', appId, 'users', uid, 'config', 'security'),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          setSecurityConfig(data);
-          if (data.lockEnabled) setIsUnlocked(false);
-        }
-      },
-      (err) => console.error('Security listener error:', err)
-    );
-
-    const unsubGurus = onSnapshot(
-      collection(db, 'artifacts', appId, 'users', uid, 'gurus'),
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
-        setGurus(list);
-      },
-      (err) => console.error('Gurus listener error:', err)
-    );
-
-    const unsubStudents = onSnapshot(
-      collection(db, 'artifacts', appId, 'users', uid, 'students'),
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
-        setStudents(list);
-      },
-      (err) => console.error('Students listener error:', err)
-    );
-
-    const unsubMeetings = onSnapshot(
-      collection(db, 'artifacts', appId, 'users', uid, 'meetings'),
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
-        setMeetings(list);
-      },
-      (err) => console.error('Meetings listener error:', err)
-    );
-
-    const unsubTemplates = onSnapshot(
-      collection(db, 'artifacts', appId, 'users', uid, 'templates'),
-      (snap) => {
-        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setTemplates(list);
-      },
-      (err) => console.error('Templates listener error:', err)
-    );
-
+    loadAllData();
     return () => {
-      unsubSchool();
-      unsubSecurity();
-      unsubGurus();
-      unsubStudents();
-      unsubMeetings();
-      unsubTemplates();
+      active = false;
     };
-  }, [user]);
+  }, []);
 
   // Preload SheetJS untuk fitur Excel
   useEffect(() => {
@@ -1378,105 +1539,57 @@ function GuruWaliApp() {
     return meetings[0] || null;
   }, [selectedMeetingId, meetings]);
 
-  // --- Firestore Write Helpers ---
+  // --- Permanent Database Write Helpers ---
   const saveSchoolIdentity = async (newData) => {
-    setSchool((prev) => ({ ...prev, ...newData }));
-    if (!user || !db) {
-      showToast('Identitas sekolah berhasil disimpan.');
-      return;
-    }
+    const merged = { ...school, ...newData };
+    setSchool(merged);
     setSyncStatus('Menyimpan...');
-    try {
-      await setDoc(
-        doc(db, 'artifacts', appId, 'users', user.uid, 'config', 'schoolIdentity'),
-        newData,
-        { merge: true }
-      );
-      setSyncStatus('Tersinkronisasi Cloud');
-      showToast('Identitas sekolah berhasil disimpan ke cloud.');
-    } catch (err) {
-      console.error(err);
-      setSyncStatus('Gagal menyimpan');
-      showToast('Gagal menyimpan identitas sekolah.', 'error');
-    }
+    await idbSet('schoolIdentity', merged);
+    setSyncStatus('Database Permanen Aktif');
+    showToast('Identitas sekolah berhasil disimpan.');
   };
 
   const saveSecurityConfig = async (newSec) => {
-    setSecurityConfig((prev) => ({ ...prev, ...newSec }));
-    if (!user || !db) {
-      showToast('Pengaturan keamanan berhasil diperbarui.');
-      return;
-    }
-    try {
-      await setDoc(
-        doc(db, 'artifacts', appId, 'users', user.uid, 'config', 'security'),
-        newSec,
-        { merge: true }
-      );
-      showToast('Pengaturan keamanan berhasil diperbarui.');
-    } catch (err) {
-      showToast('Gagal menyimpan pengaturan keamanan.', 'error');
-    }
+    const merged = { ...securityConfig, ...newSec };
+    setSecurityConfig(merged);
+    await idbSet('security', merged);
+    showToast('Pengaturan keamanan berhasil diperbarui.');
   };
 
   const saveGuru = async (guruObj) => {
     const id = guruObj.id || `guru_${Date.now()}`;
     const payload = { ...guruObj, id, updatedAt: new Date().toISOString() };
-    if (!user || !db) {
-      setGurus((prev) => {
-        const exists = prev.some((g) => g.id === id);
-        const next = exists ? prev.map((g) => (g.id === id ? payload : g)) : [...prev, payload];
-        return next.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
-      });
-      if (!school.activeGuruId) {
-        setSchool((prev) => ({ ...prev, activeGuruId: id }));
-      }
-      showToast('Data guru wali berhasil disimpan.');
-      return;
+    const exists = gurus.some((g) => g.id === id);
+    const next = (
+      exists ? gurus.map((g) => (g.id === id ? payload : g)) : [...gurus, payload]
+    ).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+    setGurus(next);
+    await idbSet('gurus', next);
+    if (!school.activeGuruId) {
+      const nextSchool = { ...school, activeGuruId: id };
+      setSchool(nextSchool);
+      await idbSet('schoolIdentity', nextSchool);
     }
-    try {
-      await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'gurus', id), payload);
-      if (!school.activeGuruId) {
-        await saveSchoolIdentity({ ...school, activeGuruId: id });
-      }
-      showToast('Data guru wali berhasil disimpan.');
-    } catch (err) {
-      showToast('Gagal menyimpan data guru wali.', 'error');
-    }
+    showToast('Data guru wali berhasil disimpan.');
   };
 
   const deleteGuru = async (id) => {
-    if (!user || !db) {
-      setGurus((prev) => prev.filter((g) => g.id !== id));
-      showToast('Data guru wali telah dihapus.');
-      return;
-    }
-    try {
-      await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'gurus', id));
-      showToast('Data guru wali telah dihapus.');
-    } catch (err) {
-      showToast('Gagal menghapus guru wali.', 'error');
-    }
+    const next = gurus.filter((g) => g.id !== id);
+    setGurus(next);
+    await idbSet('gurus', next);
+    showToast('Data guru wali telah dihapus.');
   };
 
   const saveStudent = async (studentObj) => {
     const id = studentObj.id || `siswa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const payload = { ...studentObj, id, updatedAt: new Date().toISOString() };
-    if (!user || !db) {
-      setStudents((prev) => {
-        const exists = prev.some((s) => s.id === id);
-        const next = exists ? prev.map((s) => (s.id === id ? payload : s)) : [...prev, payload];
-        return next.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
-      });
-      showToast('Data siswa berhasil disimpan.');
-      return;
-    }
-    try {
-      await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'students', id), payload);
-      showToast('Data siswa berhasil disimpan.');
-    } catch (err) {
-      showToast('Gagal menyimpan data siswa.', 'error');
-    }
+    const exists = students.some((s) => s.id === id);
+    const next = (
+      exists ? students.map((s) => (s.id === id ? payload : s)) : [...students, payload]
+    ).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+    setStudents(next);
+    await idbSet('students', next);
+    showToast('Data siswa berhasil disimpan.');
   };
 
   const bulkSaveStudents = async (studentList) => {
@@ -1486,42 +1599,19 @@ function GuruWaliApp() {
       id: st.id || `siswa_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
       updatedAt: new Date().toISOString(),
     }));
-    if (!user || !db) {
-      setStudents((prev) =>
-        [...prev, ...prepared].sort((a, b) => (a.nama || '').localeCompare(b.nama || ''))
-      );
-      showToast(`${prepared.length} data siswa berhasil diimpor.`);
-      return;
-    }
-    setSyncStatus('Mengimpor data...');
-    try {
-      const batch = writeBatch(db);
-      prepared.forEach((st) => {
-        const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'students', st.id);
-        batch.set(ref, st);
-      });
-      await batch.commit();
-      setSyncStatus('Tersinkronisasi Cloud');
-      showToast(`${prepared.length} data siswa berhasil diimpor ke database.`);
-    } catch (err) {
-      console.error(err);
-      setSyncStatus('Gagal impor');
-      showToast('Terjadi kesalahan saat menyimpan impor siswa.', 'error');
-    }
+    const next = [...students, ...prepared].sort((a, b) =>
+      (a.nama || '').localeCompare(b.nama || '')
+    );
+    setStudents(next);
+    await idbSet('students', next);
+    showToast(`${prepared.length} data siswa berhasil diimpor ke database.`);
   };
 
   const deleteStudent = async (id) => {
-    if (!user || !db) {
-      setStudents((prev) => prev.filter((s) => s.id !== id));
-      showToast('Data siswa telah dihapus.');
-      return;
-    }
-    try {
-      await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'students', id));
-      showToast('Data siswa telah dihapus.');
-    } catch (err) {
-      showToast('Gagal menghapus data siswa.', 'error');
-    }
+    const next = students.filter((s) => s.id !== id);
+    setStudents(next);
+    await idbSet('students', next);
+    showToast('Data siswa telah dihapus.');
   };
 
   const saveMeeting = async (meetingObj, silent = false) => {
@@ -1537,75 +1627,39 @@ function GuruWaliApp() {
         ),
       updatedAt: new Date().toISOString(),
     };
-    if (!user || !db) {
-      setMeetings((prev) => {
-        const exists = prev.some((m) => m.id === id);
-        const next = exists ? prev.map((m) => (m.id === id ? payload : m)) : [payload, ...prev];
-        return next.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
-      });
-      setSelectedMeetingId(id);
-      if (!silent) showToast('Data pertemuan & laporan berhasil disimpan.');
-      return id;
-    }
-    setSyncStatus('Menyimpan...');
-    try {
-      await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'meetings', id), payload);
-      setSyncStatus('Tersinkronisasi Cloud');
-      setSelectedMeetingId(id);
-      if (!silent) showToast('Data pertemuan & laporan berhasil disimpan.');
-      return id;
-    } catch (err) {
-      console.error(err);
-      setSyncStatus('Gagal menyimpan');
-      showToast('Gagal menyimpan pertemuan. Pastikan ukuran foto tidak terlalu besar.', 'error');
-      return null;
-    }
+    const exists = meetings.some((m) => m.id === id);
+    const next = (
+      exists ? meetings.map((m) => (m.id === id ? payload : m)) : [payload, ...meetings]
+    ).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+    setMeetings(next);
+    await idbSet('meetings', next);
+    setSelectedMeetingId(id);
+    if (!silent) showToast('Data pertemuan & laporan berhasil disimpan.');
+    return id;
   };
 
   const deleteMeeting = async (id) => {
-    if (!user || !db) {
-      setMeetings((prev) => prev.filter((m) => m.id !== id));
-      if (selectedMeetingId === id) setSelectedMeetingId('');
-      showToast('Laporan pertemuan berhasil dihapus.');
-      return;
-    }
-    try {
-      await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'meetings', id));
-      if (selectedMeetingId === id) setSelectedMeetingId('');
-      showToast('Laporan pertemuan berhasil dihapus.');
-    } catch (err) {
-      showToast('Gagal menghapus pertemuan.', 'error');
-    }
+    const next = meetings.filter((m) => m.id !== id);
+    setMeetings(next);
+    await idbSet('meetings', next);
+    if (selectedMeetingId === id) setSelectedMeetingId('');
+    showToast('Laporan pertemuan berhasil dihapus.');
   };
 
   const saveTemplate = async (tpl) => {
     const id = tpl.id || `tpl_${Date.now()}`;
     const payload = { ...tpl, id, updatedAt: new Date().toISOString() };
-    if (!user || !db) {
-      setTemplates((prev) => [...prev.filter((t) => t.id !== id), payload]);
-      showToast('Template laporan berhasil disimpan.');
-      return;
-    }
-    try {
-      await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'templates', id), payload);
-      showToast('Template laporan berhasil disimpan.');
-    } catch (err) {
-      showToast('Gagal menyimpan template.', 'error');
-    }
+    const next = [...templates.filter((t) => t.id !== id), payload];
+    setTemplates(next);
+    await idbSet('templates', next);
+    showToast('Template laporan berhasil disimpan.');
   };
 
   const deleteTemplate = async (id) => {
-    if (!user || !db) {
-      setTemplates((prev) => prev.filter((t) => t.id !== id));
-      showToast('Template berhasil dihapus.');
-      return;
-    }
-    try {
-      await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'templates', id));
-      showToast('Template berhasil dihapus.');
-    } catch (err) {
-      showToast('Gagal menghapus template.', 'error');
-    }
+    const next = templates.filter((t) => t.id !== id);
+    setTemplates(next);
+    await idbSet('templates', next);
+    showToast('Template berhasil dihapus.');
   };
 
   // --- Menu Navigasi (12 Modul Resmi) ---
@@ -2043,11 +2097,10 @@ function DashboardView({ school, activeGuru, students, meetings, studentsMap, on
     });
   }, [meetings]);
 
-  const pieData = [
-    { name: 'Sudah Dipantau', value: sudahDipantau },
-    { name: 'Belum Dipantau', value: belumDipantau },
-  ];
-  const PIE_COLORS = ['#0f2942', '#e2e8f0'];
+  const maxMonthly = Math.max(1, ...monthlyData.map((d) => d.jumlah));
+  const maxAspect = Math.max(1, ...aspectData.map((d) => d.jumlah));
+  const pctDipantau =
+    students.length > 0 ? Math.round((sudahDipantau / students.length) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -2116,19 +2169,23 @@ function DashboardView({ school, activeGuru, students, meetings, studentsMap, on
 
       {/* Grafik Statistik */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h3 className="text-sm font-bold text-[#0f2942] mb-4">Grafik Jumlah Pertemuan</h3>
           {monthlyData.length > 0 ? (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="bulan" tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="jumlah" name="Pertemuan" fill="#0f2942" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-56 flex items-end justify-around gap-2 pt-6 pb-2 border-b border-slate-200">
+              {monthlyData.map((item) => {
+                const heightPct = Math.max(12, Math.round((item.jumlah / maxMonthly) * 100));
+                return (
+                  <div key={item.bulan} className="flex flex-col items-center flex-1 h-full justify-end">
+                    <span className="text-xs font-bold text-[#0f2942] mb-1">{item.jumlah}</span>
+                    <div
+                      className="w-full max-w-[36px] bg-[#0f2942] rounded-t-lg transition-all"
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="text-[10px] text-slate-500 mt-1.5 truncate">{item.bulan}</span>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="h-56 flex items-center justify-center text-xs text-slate-400">
@@ -2137,30 +2194,46 @@ function DashboardView({ school, activeGuru, students, meetings, studentsMap, on
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h3 className="text-sm font-bold text-[#0f2942] mb-4">Perkembangan Pemantauan Siswa</h3>
           {students.length > 0 ? (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={48}
-                    outerRadius={75}
-                    paddingAngle={3}
-                  >
-                    {pieData.map((_, i) => (
-                      <Cell key={i} fill={PIE_COLORS[i]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                </PieChart>
-              </ResponsiveContainer>
+            <div className="h-56 flex flex-col items-center justify-center gap-4">
+              <div className="relative w-36 h-36">
+                <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.915"
+                    fill="none"
+                    stroke="#e2e8f0"
+                    strokeWidth="3.8"
+                  />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.915"
+                    fill="none"
+                    stroke="#0f2942"
+                    strokeWidth="3.8"
+                    strokeDasharray={`${pctDipantau} ${100 - pctDipantau}`}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xl font-bold text-[#0f2942]">{pctDipantau}%</span>
+                  <span className="text-[10px] text-slate-500">Terpantau</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 text-xs">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0f2942]" />
+                  Sudah ({sudahDipantau})
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+                  Belum ({belumDipantau})
+                </span>
+              </div>
             </div>
           ) : (
             <div className="h-56 flex items-center justify-center text-xs text-slate-400">
@@ -2169,18 +2242,26 @@ function DashboardView({ school, activeGuru, students, meetings, studentsMap, on
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h3 className="text-sm font-bold text-[#0f2942] mb-4">Rekapitulasi Kategori Pemantauan</h3>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={aspectData} layout="vertical" margin={{ left: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="aspek" width={95} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="jumlah" name="Laporan Terisi" fill="#d4af37" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-56 flex flex-col justify-center space-y-3">
+            {aspectData.map((item) => {
+              const widthPct = Math.round((item.jumlah / maxAspect) * 100);
+              return (
+                <div key={item.aspek} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-medium text-slate-700">{item.aspek}</span>
+                    <span className="font-bold text-[#0f2942]">{item.jumlah}</span>
+                  </div>
+                  <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 rounded-full transition-all"
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
